@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hobby Tracker</title>
+  <link rel="stylesheet" crossorigin href="/assets/index-Dtyq23Zp.css">
+</head>
+<body>
+  <script>
+    if (localStorage.getItem("isLoggedIn") !== "true") {
+      window.location.href = "login.html";
+    }
+  </script>
+
+  <nav class="navbar">
+    <div class="nav-left">
+      <span class="logo">🎨</span>
+      <div class="brand-wrapper">
+        <span class="brand">Personal Hobby Tracker</span>
+        <span class="sub-brand">by Team K23TT</span>
+      </div>
+    </div>
+    <div class="nav-right">
+      <button id="logoutBtn">Đăng xuất</button>
+    </div>
+  </nav>
+
+  <div class="container">
+    <section class="card">
+      <h2>Thêm sở thích hôm nay</h2>
+      <div class="form-grid">
+        <div>
+          <label>Ngày</label>
+          <input type="date" id="date">
+        </div>
+        <div>
+          <label>Sở thích</label>
+          <input type="text" id="hobby">
+        </div>
+        <div>
+          <label>Thời gian (phút)</label>
+          <input type="number" id="duration">
+        </div>
+        <div>
+          <label>Mức độ hài lòng (1-5)</label>
+          <input type="number" id="satisfaction" min="1" max="5">
+        </div>
+        <div class="full-width">
+          <label>Ghi chú</label>
+          <textarea id="note"></textarea>
+        </div>
+      </div>
+      <button onclick="addLog()">Lưu</button>
+    </section>
+
+    <section class="card">
+      <h2>Lịch sử gần đây</h2>
+      <ul id="logs"></ul>
+      <button onclick="clearLogs()">Xóa tất cả</button>
+    </section>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>

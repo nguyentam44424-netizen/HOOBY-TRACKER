@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Hobby Tracker — Đăng nhập/Đăng ký</title>
+
+  <!-- Favicon centered emoji 🎨 (SVG data URL) -->
+  <link rel="icon" type="image/svg+xml"
+    href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PHRleHQgeD0iNTAlIiB5PSI1MCUiIGZvbnQtc2l6ZT0iNDQiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGRvbWluYW50LWJhc2VsaW5lPSJjZW50cmFsIj7wn46oPC90ZXh0Pjwvc3ZnPg==" />
+
+  <style>
+    /* Giao diện giữ nguyên như bạn đã cung cấp */
+    body, html { margin:0; padding:0; height:100%; font-family: Arial, sans-serif; transition: opacity 0.8s ease; }
+    body.fade-out { opacity: 0; }
+    video#bgVideo{ position: fixed; right:0; bottom:0; min-width:100%; min-height:100%; z-index:-2; object-fit:cover; }
+    .overlay{ position: fixed; inset:0; background: rgba(0,0,0,0.45); z-index:-1; pointer-events:none; }
+    .container{ display:flex; justify-content:center; align-items:center; height:100%; flex-direction:column; text-align:center; }
+    .title-wrap{ position:relative; display:inline-block; padding:14px 28px; margin-bottom:25px; border-radius:28px; z-index:0; }
+    .title-wrap::before{ content:""; position:absolute; inset:0; background: rgba(0,0,0,0.45); border:1px solid rgba(255,255,255,0.08); border-radius:inherit; backdrop-filter: blur(10px) saturate(140%); -webkit-backdrop-filter: blur(10px) saturate(140%); box-shadow:0 8px 24px rgba(0,0,0,0.25); z-index:0; }
+    .title{ position:relative; z-index:1; font-size:36px; font-weight:bold; line-height:1.25; background-image: linear-gradient(270deg,#ff512f,#dd2476,#24c6dc,#514a9d); background-size:600% 600%; -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; color:transparent; white-space:nowrap; display:inline-flex; align-items:center; gap:8px; animation:gradientMove 6s ease infinite; }
+    .title .letter{ display:inline-block; transform-origin:center; will-change: transform, opacity; background:inherit; -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; color:transparent; opacity:0; transform:translateY(6px) scale(1); }
+    .title .letter.initial{ animation-name: letterPop; animation-fill-mode: both; animation-iteration-count:1; animation-timing-function: cubic-bezier(.22,.9,.36,1); }
+    .title .letter.wave{ opacity:1; animation-name: wave; animation-iteration-count: infinite; animation-timing-function: ease-in-out; animation-fill-mode: both; }
+    @keyframes letterPop { 0%{transform:translateY(6px) scale(1);opacity:0}15%{transform:translateY(-6px) scale(1.03);opacity:1}38%{transform:translateY(-3px) scale(1.015);opacity:1}70%{transform:translateY(-1px) scale(1.008);opacity:1}100%{transform:translateY(0) scale(1);opacity:1} }
+    @keyframes wave {0%{transform:translateY(0) scale(1)}25%{transform:translateY(-3px) scale(1.002)}50%{transform:translateY(0) scale(1)}75%{transform:translateY(-2px) scale(1.001)}100%{transform:translateY(0) scale(1)}}
+    @keyframes gradientMove {0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
+    .box{ background: rgba(255,255,255,0.9); padding:30px; width:320px; text-align:center; border-radius:30px; box-shadow:0px 8px 25px rgba(0,0,0,0.35); }
+    .box h2{ margin-bottom:20px; }
+    .box input{ width:90%; padding:12px; margin:10px 0; border:1px solid #ccc; border-radius:20px; outline:none; }
+    .box input.error{ border:1px solid red; }
+    .error-msg{ color:red; font-size:14px; margin-top:5px; min-height:18px; }
+    .box button{ width:95%; padding:12px; margin-top:12px; border:none; background:#3498db; color:white; font-size:16px; border-radius:20px; cursor:pointer; font-weight:bold; }
+    .box button:hover{ background:#2980b9; }
+    .toggle-link{ margin-top:12px; display:block; color:#333; cursor:pointer; }
+    .popup{ position:fixed; top:50%; left:50%; transform:translate(-50%,-50%); padding:20px 35px; border-radius:25px; box-shadow:0px 8px 25px rgba(0,0,0,0.4); display:none; text-align:center; font-size:18px; font-weight:bold; }
+    .popup.success{ background:#28a745; color:white; font-family:"Trebuchet MS", cursive, sans-serif; }
+    .popup.error{ background:#f8d7da; color:#721c24; border:2px solid #f5c6cb; }
+    .footer{ margin-top:25px; font-size:15px; color:white; text-shadow:1px 1px 3px black; }
+    @media (max-width:420px){ .title{ font-size:24px; padding:0 6px } .box{ width:90%; padding:20px } }
+
+    /* Forgot modal styles (updated) */
+    .fp-modal { position: fixed; inset: 0; display:none; align-items:center; justify-content:center; background:rgba(0,0,0,0.45); z-index:9999; }
+    .fp-content { width:420px; max-width:94%; background:white; border-radius:14px; padding:16px 16px; text-align:left; box-shadow:0 10px 30px rgba(0,0,0,0.28); }
+    .fp-content h3 { margin:2px 0 10px; text-align:center; }
+    .fp-row { margin-bottom:10px; display:flex; justify-content:center; }
+    .fp-note { font-size:13px; color:#333; margin-top:6px; text-align:center; }
+
+    /* make identifier input rounded like .box input */
+    .fp-content input[type="text"],
+    .fp-content input[type="email"] {
+      width:92%;
+      padding:12px;
+      margin:6px 0;
+      border-radius:20px;
+      border:1px solid #ccc;
+      outline:none;
+    }
+    .fp-content input[type="text"]:focus,
+    .fp-content input[type="email"]:focus { border-color: rgba(52,152,219,0.9); box-shadow:0 8px 18px rgba(52,152,219,0.06); transform:translateY(-1px); }
+
+    /* 6-digit code boxes */
+    .code-boxes { display:flex; gap:8px; justify-content:center; }
+    .code-boxes input.code-digit {
+      width:44px; height:54px; text-align:center; font-size:20px; border-radius:10px; border:1px solid #333; /* default black border */
+      outline:none; box-shadow: inset 0 1px 2px rgba(0,0,0,0.03);
+    }
+    .code-boxes input.code-digit:focus { border-color: rgba(52,152,219,0.9); box-shadow:0 8px 18px rgba(52,152,219,0.06); transform:translateY(-1px); }
+    .code-boxes input.code-digit.error { border-color: #e74c3c !important; box-shadow:0 6px 18px rgba(231,76,60,0.08) !important; }
+
+    /* small resend link */
+    .fp-resend { font-size:13px; color:#2563eb; cursor:pointer; text-decoration:underline; background:none; border:none; padding:0; margin:0; display:inline-block; }
+
+    /* password panel styling inside modal (compact) */
+    .pw-panel { display:flex; flex-direction:column; align-items:center; gap:8px; margin-top:8px; }
+    .pw-panel input { width:92%; max-width:360px; padding:10px 12px; border-radius:10px; border:1px solid #ddd; outline:none; }
+    .fp-actions { display:flex; gap:10px; justify-content:center; margin-top:8px; }
+    .fp-actions button { min-width:140px; padding:8px 14px; border-radius:999px; border:none; cursor:pointer; font-weight:700; box-shadow:0 8px 18px rgba(0,0,0,0.08); }
+    #fpResetBtn { background:#28a745; color:#fff; } #fpCancelBtn { background:#e74c3c; color:#fff; }
+
+    .fp-close { float:right; cursor:pointer; font-size:18px; color:#444; }
+
+    /* Send button rounded & pop style */
+    #sendResetBtn {
+      background: linear-gradient(90deg,#4f46e5,#06b6d4);
+      color: white;
+      border: none;
+      padding: 10px 18px;
+      border-radius: 999px;
+      cursor: pointer;
+      font-weight: 700;
+      box-shadow: 0 8px 20px rgba(79,70,229,0.12);
+    }
+    #sendResetBtn:disabled { opacity:0.7; cursor:not-allowed; }
+  </style>
+</head>
+<body>
+  <video autoplay muted loop id="bgVideo"><source src="vid1.mp4" type="video/mp4"></video>
+  <div class="overlay"></div>
+
+  <div class="container">
+    <div class="title-wrap" aria-label="ỨNG DỤNG QUẢN LÝ SỞ THÍCH CÁ NHÂN">
+      <span id="titleText" class="title" data-original="ỨNG DỤNG QUẢN LÝ SỞ THÍCH CÁ NHÂN">ỨNG DỤNG QUẢN LÝ SỞ THÍCH CÁ NHÂN</span>
+    </div>
+
+    <div class="box" id="loginBox">
+      <h2>Đăng nhập</h2>
+      <input type="text" id="loginUser" placeholder="Tên đăng nhập hoặc email">
+      <input type="password" id="loginPass" placeholder="Mật khẩu">
+      <div class="error-msg" id="loginError"></div>
+      <button id="loginBtn">Đăng nhập</button>
+      <span class="toggle-link" id="goRegister">Chưa có tài khoản? Đăng ký</span>
+      <span class="toggle-link" id="forgotPass" style="margin-top:6px;">Quên mật khẩu?</span>
+    </div>
+
+    <div class="box" id="registerBox" style="display:none;">
+      <h2>Đăng ký</h2>
+      <input type="text" id="regUser" placeholder="Tên đăng nhập">
+      <input type="email" id="regEmail" placeholder="Email (để nhận mã khi quên mật khẩu)">
+      <input type="password" id="regPass" placeholder="Mật khẩu">
+      <input type="password" id="regPass2" placeholder="Nhập lại mật khẩu">
+      <div class="error-msg" id="regError"></div>
+      <button id="regBtn">Đăng ký</button>
+      <span class="toggle-link" id="backToLogin">Đã có tài khoản? Đăng nhập</span>
+    </div>
+
+    <div class="footer">Made by Chí Tâm & Thu Huyền</div>
+  </div>
+
+  <div class="popup" id="popupMsg"></div>
+
+  <!-- Forgot password modal -->
+  <div class="fp-modal" id="forgotModal" aria-hidden="true">
+    <div class="fp-content" role="dialog" aria-modal="true" aria-labelledby="fpTitle">
+      <span class="fp-close" id="fpClose">&times;</span>
+      <h3 id="fpTitle">Quên mật khẩu</h3>
+
+      <!-- Step 1: enter identifier (now requires email format to proceed) -->
+      <div id="fpStep1">
+        <div class="fp-row">
+          <input id="fpIdentifier" type="text" placeholder="Nhập email đã đăng ký">
+        </div>
+        <div class="fp-row" style="margin-top:6px;">
+          <button id="sendResetBtn">Gửi mã đặt lại</button>
+        </div>
+        <div id="fpInfo" class="fp-note"></div>
+      </div>
+
+      <!-- Step 2: verify 6-digit code -->
+      <div id="fpStep2" style="display:none;">
+        <div class="fp-row" style="margin-bottom:6px; justify-content:center;">
+          <div class="code-boxes" id="codeBoxes">
+            <input inputmode="numeric" pattern="[0-9]*" maxlength="1" class="code-digit" id="fpDigit0" />
+            <input inputmode="numeric" pattern="[0-9]*" maxlength="1" class="code-digit" id="fpDigit1" />
+            <input inputmode="numeric" pattern="[0-9]*" maxlength="1" class="code-digit" id="fpDigit2" />
+            <input inputmode="numeric" pattern="[0-9]*" maxlength="1" class="code-digit" id="fpDigit3" />
+            <input inputmode="numeric" pattern="[0-9]*" maxlength="1" class="code-digit" id="fpDigit4" />
+            <input inputmode="numeric" pattern="[0-9]*" maxlength="1" class="code-digit" id="fpDigit5" />
+          </div>
+        </div>
+        <div class="fp-row">
+          <div id="fpCodeInfo" class="fp-note">Nhập mã 6 chữ số đã gửi tới email.</div>
+        </div>
+        <div class="fp-row" style="margin-top:6px; justify-content:center;">
+          <span id="fpResendLink" class="fp-resend">Gửi lại mã</span>
+        </div>
+      </div>
+
+      <!-- Step 3: enter new password (hidden until code verified) -->
+      <div id="fpStep3" style="display:none;">
+        <div class="pw-panel">
+          <input id="fpNew1" type="password" placeholder="Mật khẩu mới (ít nhất 6 ký tự)">
+          <input id="fpNew2" type="password" placeholder="Nhập lại mật khẩu mới">
+        </div>
+        <div class="fp-row fp-actions" style="margin-top:10px;">
+          <button id="fpResetBtn">Đổi mật khẩu</button>
+          <button id="fpCancelBtn">Hủy</button>
+        </div>
+        <div id="fpStep3Info" class="fp-note"></div>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    /* === Title animation (giữ nguyên) === */
+    (function perLetterTitleAnimationThenWave() {
+      const el = document.getElementById('titleText');
+      if (!el) return;
+      const text = el.getAttribute('data-original') || el.textContent || '';
+      el.textContent = '';
+      const letters = Array.from(text);
+      const baseDelay = 0.12;
+      const activeDuration = 1.2;
+      const pauseDuration = 2.5;
+      const waveDuration = 2.4;
+      const waveDelay = 0.10;
+      const totalCycle = baseDelay * (letters.length - 1) + activeDuration + pauseDuration;
+      letters.forEach((ch, i) => {
+        const span = document.createElement('span');
+        span.className = 'letter initial';
+        span.setAttribute('aria-hidden', 'true');
+        span.textContent = (ch === ' ') ? '\u00A0' : ch;
+        span.style.animationDuration = `${totalCycle}s`;
+        span.style.animationDelay = `${i * baseDelay}s`;
+        el.appendChild(span);
+      });
+      const switchToWave = () => {
+        const spans = el.querySelectorAll('.letter');
+        spans.forEach((span, i) => {
+          span.classList.remove('initial');
+          span.style.opacity = '1';
+          span.style.transform = 'translateY(0) scale(1)';
+          span.classList.add('wave');
+          span.style.animationDuration = `${waveDuration}s`;
+          span.style.animationDelay = `${-i * waveDelay}s`;
+        });
+      };
+      setTimeout(switchToWave, Math.max(0, totalCycle) * 1000);
+    })();
+
+    /* === Popup helper === */
+    function showPopup(msg, type="success") {
+      const popup = document.getElementById("popupMsg");
+      popup.innerText = msg;
+      popup.className = "popup " + type;
+      popup.style.display = "block";
+      setTimeout(() => { popup.style.display = "none"; }, 1800);
+    }
+
+    /* ========================
+       Auth / Storage helpers
+       ======================== */
+
+    function arrayBufferToBase64(buffer){
+      const bytes = new Uint8Array(buffer);
+      let binary = '';
+      for(let i=0;i<bytes.byteLength;i++) binary += String.fromCharCode(bytes[i]);
+      return btoa(binary);
+    }
+    function base64ToArrayBuffer(base64){
+      const binary = atob(base64);
+      const len = binary.length;
+      const bytes = new Uint8Array(len);
+      for(let i=0;i<len;i++) bytes[i] = binary.charCodeAt(i);
+      return bytes.buffer;
+    }
+    function genSaltBase64(len = 16){
+      const arr = new Uint8Array(len);
+      crypto.getRandomValues(arr);
+      let binary = '';
+      for(let i=0;i<arr.length;i++) binary += String.fromCharCode(arr[i]);
+      return btoa(binary);
+    }
+
+    async function hashPasswordPBKDF2(password, saltBase64, iterations = 150000, hash = "SHA-256"){
+      const enc = new TextEncoder();
+      const pwBuf = enc.encode(password);
+      const key = await crypto.subtle.importKey('raw', pwBuf, 'PBKDF2', false, ['deriveBits']);
+      const saltBuf = base64ToArrayBuffer(saltBase64);
+      const derived = await crypto.subtle.deriveBits(
+        { name: 'PBKDF2', salt: saltBuf, iterations: iterations, hash: hash },
+        key,
+        256
+      );
+      return arrayBufferToBase64(derived);
+    }
+
+    function getAccounts(){ try { return JSON.parse(localStorage.getItem('accounts') || '{}'); } catch(e){ return {}; } }
+    function saveAccounts(obj){ localStorage.setItem('accounts', JSON.stringify(obj)); }
+
+    /* Helper: find username from identifier (username or email) */
+    function findUsernameByIdentifier(id){
+      id = String(id||'').trim();
+      if(!id) return null;
+      const accounts = getAccounts();
+      // exact username match
+      if(accounts[id]) return id;
+      // try email match
+      const low = id.toLowerCase();
+      for(const u of Object.keys(accounts)){
+        const a = accounts[u] || {};
+        if(a.email && String(a.email).toLowerCase() === low) return u;
+      }
+      // fallback legacy
+      try {
+        const legacy = JSON.parse(localStorage.getItem('accountInfo')||'{}');
+        if(legacy && legacy.email && String(legacy.email).toLowerCase() === low){
+          return legacy.username || (localStorage.getItem('username')||'');
+        }
+      } catch(e){}
+      return null;
+    }
+
+    /* === Register / Login logic (giữ flow giống cũ), saving email === */
+    async function registerUser(username, password, email){
+      username = String(username||'').trim();
+      if(!username) throw new Error('Tên đăng nhập trống');
+      if(!password || password.length < 4) throw new Error('Mật khẩu cần >= 4 ký tự (demo)');
+      if(email){
+        email = String(email).trim();
+        const re = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        if(!re.test(email)) throw new Error('Email không hợp lệ');
+      }
+      const accounts = getAccounts();
+      if(accounts[username]) throw new Error('Tên đăng nhập đã tồn tại');
+      const salt = genSaltBase64(16);
+      const iterations = 150000;
+      const hash = await hashPasswordPBKDF2(password, salt, iterations);
+      accounts[username] = { salt, iterations, hash, displayName: username, email: email || '', createdAt: new Date().toISOString() };
+      saveAccounts(accounts);
+      try {
+        const accInfo = { username: username, email: email || '', displayName: username };
+        localStorage.setItem('accountInfo', JSON.stringify(accInfo));
+      } catch(e){}
+      return true;
+    }
+
+    async function loginUserByResolved(usernameOrEmail, password){
+      usernameOrEmail = String(usernameOrEmail||'').trim();
+      if(!usernameOrEmail) throw new Error('Tài khoản trống');
+      const accounts = getAccounts();
+      // resolve username
+      let uname = null;
+      if(accounts[usernameOrEmail]) uname = usernameOrEmail;
+      else {
+        // try find by email
+        uname = findUsernameByIdentifier(usernameOrEmail);
+      }
+      if(!uname) throw new Error('Tài khoản không tồn tại');
+      const acc = accounts[uname];
+      const hash = await hashPasswordPBKDF2(password, acc.salt, acc.iterations || 150000);
+      if(hash !== acc.hash) throw new Error('Mật khẩu không đúng');
+      localStorage.setItem('isLoggedIn','true');
+      localStorage.setItem('username', uname);
+      localStorage.setItem('displayName', acc.displayName || uname);
+      return true;
+    }
+
+    window.auth = { registerUser, loginUserByResolved };
+
+    /* ----------------------------
+       UI bindings (login/register)
+       ---------------------------- */
+    document.getElementById('goRegister').addEventListener('click', ()=> {
+      document.getElementById('loginBox').style.display='none';
+      document.getElementById('registerBox').style.display='block';
+      document.getElementById('loginError').innerText='';
+    });
+    document.getElementById('backToLogin').addEventListener('click', ()=> {
+      document.getElementById('registerBox').style.display='none';
+      document.getElementById('loginBox').style.display='block';
+      document.getElementById('regError').innerText='';
+    });
+
+    document.getElementById('regBtn').addEventListener('click', async () => {
+      const user = document.getElementById('regUser');
+      const emailEl = document.getElementById('regEmail');
+      const pass = document.getElementById('regPass');
+      const pass2 = document.getElementById('regPass2');
+      const err = document.getElementById('regError');
+      err.innerText = '';
+      user.classList.remove('error'); pass.classList.remove('error'); pass2.classList.remove('error'); if(emailEl) emailEl.classList.remove('error');
+      if(!user.value || !pass.value || !pass2.value){ err.innerText = 'Vui lòng nhập đầy đủ thông tin!'; if(!user.value) user.classList.add('error'); if(!pass.value) pass.classList.add('error'); if(!pass2.value) pass2.classList.add('error'); return; }
+      if(pass.value !== pass2.value){ err.innerText = 'Mật khẩu nhập lại không khớp!'; pass.classList.add('error'); pass2.classList.add('error'); return; }
+      const emailVal = emailEl ? (emailEl.value||'').trim() : '';
+      try {
+        await registerUser(user.value, pass.value, emailVal);
+        localStorage.setItem('isLoggedIn','true'); localStorage.setItem('username', user.value);
+        localStorage.setItem('displayName', user.value);
+        showPopup('Đăng ký thành công!', 'success');
+        setTimeout(()=>{ document.body.classList.add('fade-out'); setTimeout(()=> location.href='index.html', 800); }, 700);
+      } catch(e) { err.innerText = e.message || e; user.classList.add('error'); if(e.message && e.message.toLowerCase().includes('email')) emailEl && emailEl.classList.add('error'); }
+    });
+
+    document.getElementById('loginBtn').addEventListener('click', async () => {
+      const user = document.getElementById('loginUser');
+      const pass = document.getElementById('loginPass');
+      const err = document.getElementById('loginError');
+      err.innerText = '';
+      user.classList.remove('error'); pass.classList.remove('error');
+      if(!user.value || !pass.value){ err.innerText = 'Vui lòng nhập đầy đủ thông tin!'; if(!user.value) user.classList.add('error'); if(!pass.value) pass.classList.add('error'); return; }
+      try {
+        await loginUserByResolved(user.value, pass.value);
+        showPopup('Đăng nhập thành công!', 'success');
+        setTimeout(()=>{ document.body.classList.add('fade-out'); setTimeout(()=> location.href='index.html', 800); }, 500);
+      } catch(e) { err.innerText = e.message || e; pass.classList.add('error'); }
+    });
+
+    (function addEnterKeySupport() {
+      const loginInputs = [document.getElementById("loginUser"), document.getElementById("loginPass")];
+      const regInputs = [document.getElementById("regUser"), document.getElementById("regPass"), document.getElementById("regPass2"), document.getElementById("regEmail")];
+      function enterHandler(e){ if(e.key === "Enter"){ e.preventDefault(); const loginBoxVisible = document.getElementById("loginBox").style.display !== "none"; if(loginBoxVisible) document.getElementById('loginBtn').click(); else document.getElementById('regBtn').click(); } }
+      loginInputs.forEach(inp => inp && inp.addEventListener('keydown', enterHandler));
+      regInputs.forEach(inp => inp && inp.addEventListener('keydown', enterHandler));
+    })();
+
+    /* ===========================
+       Quên mật khẩu + gửi OTP via EmailJS (REST-only, improved)
+       =========================== */
+
+    const EMAILJS_SERVICE_ID  = 'service_gj53oh4';
+    const EMAILJS_TEMPLATE_ID = 'template_skb8msb';
+    const EMAILJS_USER_ID     = 'iITTWvITV1iA6tFkr';
+
+    function getResetCodes(){ try { return JSON.parse(localStorage.getItem('resetCodes')||'{}'); } catch(e){ return {}; } }
+    function saveResetCodes(obj){ localStorage.setItem('resetCodes', JSON.stringify(obj)); }
+    function gen6Code(){ return String(Math.floor(100000 + Math.random()*900000)); }
+    function toLocalDateTimeString(ms){ try { return new Date(ms).toLocaleString('vi-VN'); } catch(e){ return new Date(ms).toString(); } }
+
+    async function emailjsSendRest(serviceId, templateId, userId, templateParams) {
+      const url = 'https://api.emailjs.com/api/v1.0/email/send';
+      try {
+        const resp = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            service_id: serviceId,
+            template_id: templateId,
+            user_id: userId,
+            template_params: templateParams
+          })
+        });
+        const text = await resp.text().catch(()=>null);
+        let json = null;
+        try { json = text ? JSON.parse(text) : null; } catch(e){ json = null; }
+        return { ok: resp.ok, status: resp.status, text, json };
+      } catch(err) {
+        return { ok:false, error: err && err.message ? err.message : String(err) };
+      }
+    }
+
+    async function trySendResetEmail(targetEmail, targetName, code, expiryMinutes = 15){
+      const tpl = {
+        passcode: code, code: code,
+        time: toLocalDateTimeString(Date.now()+expiryMinutes*60*1000),
+        expiry_minutes: String(expiryMinutes),
+        to_email: targetEmail, to: targetEmail, email: targetEmail, user_email: targetEmail, recipient: targetEmail, reply_to: targetEmail,
+        to_name: targetName || '', name: targetName || '', user_name: targetName || ''
+      };
+      console.log('Sending EmailJS REST with template_params:', tpl);
+      const resp = await emailjsSendRest(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, EMAILJS_USER_ID, tpl);
+      console.log('EmailJS REST result:', resp);
+      return resp;
+    }
+
+    async function sendOtpToEmail(email, ttlMinutes = 15){
+      email = String(email||'').trim();
+      if(!email) return { success:false, message:'Vui lòng nhập email.' };
+      const username = findUsernameByIdentifier(email);
+      if(!username) return { success:false, message:'Không tìm thấy tài khoản tương ứng với email này.' };
+      const accounts = getAccounts();
+      const acc = accounts[username] || {};
+      const targetEmail = acc.email || '';
+      if(!targetEmail) return { success:false, message:'Tài khoản không có email đã lưu. Vui lòng thêm email trong quản lý tài khoản.' };
+
+      const code = gen6Code();
+      const expiresAt = Date.now() + ttlMinutes*60*1000;
+      const rc = getResetCodes();
+      rc[username] = { code, expiresAt };
+      saveResetCodes(rc);
+
+      const res = await trySendResetEmail(targetEmail, acc.displayName || username, code, ttlMinutes);
+
+      try { if(navigator.clipboard && navigator.clipboard.writeText) await navigator.clipboard.writeText(code); } catch(e){}
+
+      if(res && res.ok){
+        return { success:true, message:`Mã đã được gửi tới ${targetEmail}. Mã có hiệu lực trong ${ttlMinutes} phút.`, username, code };
+      } else {
+        const errMsg = (res && (res.text || res.error || JSON.stringify(res))) || 'Không gửi được mail tự động.';
+        const subject = encodeURIComponent('Hobby Tracker — Mã đặt lại mật khẩu');
+        const body = encodeURIComponent(`Xin chào ${acc.displayName||username},\n\nMã đặt lại mật khẩu của bạn: ${code}\nMã có hiệu lực đến: ${toLocalDateTimeString(expiresAt)}\n\nNếu bạn không yêu cầu, bỏ qua email này.`);
+        const mailto = `mailto:${encodeURIComponent(targetEmail)}?subject=${subject}&body=${body}`;
+        try { window.location.href = mailto; } catch(e){}
+        return { success:false, message:`Không gửi được mail tự động: ${errMsg}. Đã mở mail client làm dự phòng.`, fallbackMailto: mailto, username, code, raw: res };
+      }
+    }
+
+    /* ===========================
+       Forgot Modal: changes requested
+       =========================== */
+    (function attachForgotHandlersIfExist(){
+      const forgotLink = document.getElementById('forgotPass');
+      const forgotModal = document.getElementById('forgotModal');
+      const fpClose = document.getElementById('fpClose');
+      const sendResetBtn = document.getElementById('sendResetBtn');
+      const fpIdentifier = document.getElementById('fpIdentifier');
+      const fpInfo = document.getElementById('fpInfo');
+      const fpStep1 = document.getElementById('fpStep1');
+      const fpStep2 = document.getElementById('fpStep2');
+      const fpStep3 = document.getElementById('fpStep3');
+      const fpCodeInfo = document.getElementById('fpCodeInfo');
+      const fpResendLink = document.getElementById('fpResendLink');
+      const digitEls = Array.from(document.querySelectorAll('.code-digit'));
+      const fpStep3Info = document.getElementById('fpStep3Info');
+      const fpNew1 = document.getElementById('fpNew1');
+      const fpNew2 = document.getElementById('fpNew2');
+      const fpResetBtn = document.getElementById('fpResetBtn');
+      const fpCancelBtn = document.getElementById('fpCancelBtn');
+
+      let matchedUser = null; // set after correct code entry
+
+      function openForgotModal(){
+        if(!forgotModal) return;
+        if(fpIdentifier) fpIdentifier.value = '';
+        if(fpInfo) fpInfo.innerText = '';
+        if(fpStep1) fpStep1.style.display = 'block';
+        if(fpStep2) fpStep2.style.display = 'none';
+        if(fpStep3) fpStep3.style.display = 'none';
+        if(fpStep3Info) fpStep3Info.innerText = '';
+        matchedUser = null;
+        clearCodeBoxes();
+        forgotModal.style.display = 'flex'; forgotModal.setAttribute('aria-hidden','false');
+      }
+      function closeForgotModal(){
+        if(!forgotModal) return;
+        forgotModal.style.display = 'none'; forgotModal.setAttribute('aria-hidden','true');
+      }
+
+      if(forgotLink) forgotLink.addEventListener('click', openForgotModal);
+      if(fpClose) fpClose.addEventListener('click', closeForgotModal);
+      if(fpCancelBtn) fpCancelBtn.addEventListener('click', closeForgotModal);
+      if(forgotModal) forgotModal.addEventListener('click', (e)=>{ if(e.target === forgotModal) closeForgotModal(); });
+
+      // Loading dots for send button
+      let sendDotsInterval = null;
+      function startSendBtnLoading(btn){
+        if(!btn) return;
+        btn.dataset.origText = btn.innerText;
+        btn.classList.add('btn-loading');
+        btn.disabled = true;
+        let dots = 0;
+        btn.innerText = 'Đang gửi';
+        sendDotsInterval = setInterval(()=>{
+          dots = (dots + 1) % 4;
+          btn.innerText = 'Đang gửi' + '.'.repeat(dots);
+        }, 380);
+      }
+      function stopSendBtnLoading(btn){
+        if(!btn) return;
+        btn.classList.remove('btn-loading');
+        btn.disabled = false;
+        if(sendDotsInterval){ clearInterval(sendDotsInterval); sendDotsInterval = null; }
+        if(btn.dataset && btn.dataset.origText) btn.innerText = btn.dataset.origText;
+      }
+
+      // send OTP (now requires valid email format)
+      if(sendResetBtn){
+        sendResetBtn.addEventListener('click', async ()=>{
+          if(!fpIdentifier){ alert('Không tìm thấy input để nhập email'); return; }
+          const ident = (fpIdentifier.value||'').trim();
+          if(!ident){ fpInfo && (fpInfo.innerText = 'Vui lòng nhập email đã đăng ký.'); return; }
+          // require email format
+          const re = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+          if(!re.test(ident)){
+            fpInfo && (fpInfo.innerText = 'Vui lòng nhập email hợp lệ để nhận mã.');
+            fpIdentifier.classList.add('error');
+            return;
+          } else {
+            fpIdentifier.classList.remove('error');
+          }
+
+          startSendBtnLoading(sendResetBtn);
+          showPopup('Đang gửi mã tới email...', 'success');
+          fpInfo && (fpInfo.innerText = 'Đang gửi mã...');
+
+          try {
+            const out = await sendOtpToEmail(ident, 15);
+            stopSendBtnLoading(sendResetBtn);
+            if(out.success){
+              fpInfo && (fpInfo.innerText = out.message);
+              if(fpStep1) fpStep1.style.display = 'none';
+              if(fpStep2) fpStep2.style.display = 'block';
+              // focus first digit
+              setTimeout(()=>{ digitEls[0] && digitEls[0].focus(); }, 120);
+            } else {
+              fpInfo && (fpInfo.innerText = out.message || 'Gửi mã thất bại');
+              // if fallback opened mail client, still show message
+              if(out.fallbackMailto){
+                showPopup('Không gửi được mail tự động, đã mở mail client làm dự phòng', 'error');
+              }
+            }
+          } catch(err){
+            stopSendBtnLoading(sendResetBtn);
+            console.error('sendResetBtn error', err);
+            fpInfo && (fpInfo.innerText = 'Lỗi khi gửi mã. Vui lòng thử lại.');
+          }
+        });
+      }
+
+      // resend link -> same as send (but requires email input still)
+      if(fpResendLink){
+        fpResendLink.addEventListener('click', ()=>{
+          if(sendResetBtn) sendResetBtn.click();
+        });
+      }
+
+      // code boxes behavior: only digits, auto-advance, backspace, paste
+      function clearCodeBoxes(){
+        digitEls.forEach(d=>{ d.value=''; d.classList.remove('error'); d.style.borderColor = '#333'; });
+      }
+      function getCodeFromBoxes(){ return digitEls.map(d=> (d.value||'').trim()).join(''); }
+
+      digitEls.forEach((el, idx) => {
+        el.setAttribute('inputmode','numeric');
+        el.addEventListener('keydown', (e)=>{
+          if(e.key === 'Backspace'){
+            if(!el.value){
+              const prev = digitEls[idx-1];
+              if(prev){ prev.focus(); prev.value=''; prev.classList.remove('error'); prev.style.borderColor = '#333'; }
+              e.preventDefault();
+            } else {
+              el.value = '';
+              el.classList.remove('error');
+              el.style.borderColor = '#333';
+            }
+            updateCodeState();
+            return;
+          }
+          if(e.key === 'ArrowLeft'){ const prev = digitEls[idx-1]; if(prev) prev.focus(); e.preventDefault(); return; }
+          if(e.key === 'ArrowRight'){ const next = digitEls[idx+1]; if(next) next.focus(); e.preventDefault(); return; }
+          // allow only numbers
+          if((e.key && !/^[0-9]$/.test(e.key)) && e.key !== 'Tab' && e.key !== 'Enter'){
+            e.preventDefault();
+          }
+        });
+        el.addEventListener('input', (e)=>{
+          const v = (el.value||'').replace(/\D/g,'').slice(-1);
+          el.value = v;
+          // if previously error state, and user changed -> clear error styling
+          if(el.classList.contains('error') && v === ''){ // user deleted
+            digitEls.forEach(d=>{ d.classList.remove('error'); d.style.borderColor = '#333'; });
+            const infoEl = document.getElementById('fpCodeInfo'); if(infoEl) infoEl.innerText = 'Nhập mã 6 chữ số đã gửi tới email.';
+          } else if(el.classList.contains('error') && v !== ''){
+            // user retyped a digit -> remove error color
+            digitEls.forEach(d=>{ d.classList.remove('error'); d.style.borderColor = '#333'; });
+            const infoEl = document.getElementById('fpCodeInfo'); if(infoEl) infoEl.innerText = 'Nhập mã 6 chữ số đã gửi tới email.';
+          }
+
+          if(v && idx < digitEls.length - 1){
+            digitEls[idx+1].focus();
+          }
+          // if full -> will trigger updateCodeState which verifies
+          updateCodeState();
+        });
+        el.addEventListener('paste', (e)=>{
+          e.preventDefault();
+          const text = (e.clipboardData || window.clipboardData).getData('text') || '';
+          const digits = text.replace(/\D/g,'').slice(0, digitEls.length);
+          for(let i=0;i<digitEls.length;i++){
+            digitEls[i].value = digits[i] || '';
+            digitEls[i].classList.remove('error');
+            digitEls[i].style.borderColor = '#333';
+          }
+          const firstEmpty = digitEls.find(d=>!d.value);
+          if(firstEmpty) firstEmpty.focus(); else digitEls[digitEls.length-1].focus();
+          updateCodeState();
+        });
+      });
+
+      // update state when code changes; if full, verify immediately
+      function updateCodeState(){
+        const code = getCodeFromBoxes();
+        const infoEl = document.getElementById('fpCodeInfo');
+        if(code.length < digitEls.length){
+          if(infoEl) infoEl.innerText = 'Nhập mã 6 chữ số đã gửi tới email.';
+          return;
+        }
+        // full code entered -> verify
+        const rc = getResetCodes();
+        let foundUser = null;
+        for(const u of Object.keys(rc)){
+          const e = rc[u];
+          if(e && String(e.code) === String(code)){
+            if(Date.now() <= (e.expiresAt||0)){
+              foundUser = u; break;
+            } else {
+              // expired -> mark red and show expired message
+              digitEls.forEach(d=>{ d.classList.add('error'); d.style.borderColor = '#e74c3c'; });
+              if(infoEl) infoEl.innerText = 'Mã đã hết hạn. Vui lòng gửi lại mã.';
+              return;
+            }
+          }
+        }
+        if(!foundUser){
+          // wrong code -> red border and message
+          digitEls.forEach(d=>{ d.classList.add('error'); d.style.borderColor = '#e74c3c'; });
+          if(infoEl) infoEl.innerText = 'Mã không đúng. Vui lòng kiểm tra lại.';
+          return;
+        }
+        // success -> proceed immediately
+        digitEls.forEach(d => { d.classList.remove('error'); d.style.borderColor = '#333'; });
+        if(infoEl) infoEl.innerText = 'Mã hợp lệ. Chuyển sang nhập mật khẩu mới...';
+        matchedUser = foundUser;
+        setTimeout(()=> {
+          if(fpStep2) fpStep2.style.display = 'none';
+          if(fpStep3) fpStep3.style.display = 'block';
+          if(fpNew1) fpNew1.focus();
+        }, 250);
+      }
+
+      // reset password button
+      if(fpResetBtn){
+        fpResetBtn.addEventListener('click', async ()=>{
+          const new1 = (fpNew1.value||'').trim();
+          const new2 = (fpNew2.value||'').trim();
+          if(!matchedUser){
+            fpStep3Info && (fpStep3Info.innerText = 'Chưa xác thực mã. Vui lòng nhập mã trước.');
+            return;
+          }
+          if(!new1 || !new2){ fpStep3Info && (fpStep3Info.innerText = 'Vui lòng nhập mật khẩu mới và xác nhận.'); return; }
+          if(new1.length < 6){ fpStep3Info && (fpStep3Info.innerText = 'Mật khẩu mới cần ít nhất 6 ký tự.'); return; }
+          if(new1 !== new2){ fpStep3Info && (fpStep3Info.innerText = 'Mật khẩu mới và xác nhận không khớp.'); return; }
+
+          try {
+            const accounts = getAccounts();
+            const acc = accounts[matchedUser] || {};
+            const newSalt = genSaltBase64(16);
+            const iterations = 150000;
+            const newHash = await hashPasswordPBKDF2(new1, newSalt, iterations);
+            acc.salt = newSalt;
+            acc.iterations = iterations;
+            acc.hash = newHash;
+            acc.updatedAt = new Date().toISOString();
+            accounts[matchedUser] = acc;
+            saveAccounts(accounts);
+            const rc2 = getResetCodes();
+            delete rc2[matchedUser];
+            saveResetCodes(rc2);
+            showPopup('✅ Đổi mật khẩu thành công', 'success');
+            closeForgotModal();
+          } catch(e){
+            console.error('Reset error', e);
+            fpStep3Info && (fpStep3Info.innerText = 'Lỗi khi lưu mật khẩu mới. Thử lại.');
+          }
+        });
+      }
+
+      // Enter behavior for digit boxes and new password boxes
+      digitEls.forEach(d=>d.addEventListener('keydown', (e)=>{
+        if(e.key === 'Enter'){
+          e.preventDefault();
+          updateCodeState();
+        }
+      }));
+      if(fpNew2){
+        fpNew2.addEventListener('keydown', (e)=>{
+          if(e.key === 'Enter'){ e.preventDefault(); const btn = document.getElementById('fpResetBtn'); if(btn) btn.click(); }
+        });
+      }
+    })();
+
+  </script>
+</body>
+</html>
